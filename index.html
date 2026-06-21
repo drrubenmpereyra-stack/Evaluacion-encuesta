@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Resonancia - Admin | Clínica de la Convergencia</title>
+    <!-- Firebase y Chart.js SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #0a0e14; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        
+        /* Imagen de encabezado con nombre actualizado */
+        .header-img { width: 100%; max-width: 900px; height: auto; border-radius: 8px; margin-bottom: 30px; border: 1px solid #30363d; box-shadow: 0 4px 15px rgba(0,0,0,0.7); }
+
+        .dashboard-container { width: 100%; max-width: 900px; background: #161b22; padding: 30px; border-radius: 8px; border: 1px solid #30363d; box-sizing: border-box; }
+        h1 { color: #d69e2e; text-align: center; margin-bottom: 10px; font-weight: 300; }
+        .subtitle { text-align: center; color: #718096; margin-bottom: 30px; font-size: 0.9em; }
+        
+        .chart-section { width: 100%; max-width: 600px; margin: 0 auto 40px auto; background: #0d1117; padding: 20px; border-radius: 8px; border: 1px solid #30363d; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+        th, td { border: 1px solid #30363d; padding: 12px; text-align: left; }
+        th { background: #0d1117; color: #d69e2e; font-weight: bold; }
+        tr:nth-child(even) { background: #0d1117; }
+        tr:hover { background: #1a202c; }
+    </style>
+</head>
+<body>
+
+    <!-- Encabezado con la imagen actualizada -->
+    <img src="analisis_enc.png" alt="Panel de Análisis de Resonancia" class="header-img">
+
+    <div class="dashboard-container">
+        <h1>Análisis de Resonancia Grupal</h1>
+        <div class="subtitle">Datos consolidados en tiempo real para Encuentro 1</div>
+        
+        <div class="chart-section">
+            <canvas id="radarChart"></canvas>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Alumno (APELLIDO Nombre)</th>
+                    <th>Claridad (1-5)</th>
+                    <th>Comentario Clínico</th>
+                </tr>
+            </thead>
+            <tbody id="tablaRespuestas">
+                <!-- Los datos se inyectarán aquí -->
+            </tbody>
+        </table>
+    </div>
+
+<script>
+    // --- INICIALIZACIÓN FIREBASE ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyD47_2UtWLFI_VRVvvXVAqn4zZzZ4d1ggo",
+        authDomain: "av-clinica-convergencia.firebaseapp.com",
+        projectId: "av-clinica-convergencia",
+        storageBucket: "av-clinica-convergencia.firebasestorage.app",
+        messagingSenderId: "939404425675",
+        appId: "1:939404425675:web:8cfae157099efabd741e4e"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let chartInstance = null;
+
+    db.collection("respuestas").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+        let tablaHtml = "";
+        let sumaClaridad = 0;
+        let count = 0;
+
+        snapshot.forEach(doc => {
+            const data = doc.data();
+            tablaHtml += `<tr>
+                <td>${data.alumno}</td>
+                <td>${data.p1}</td>
+                <td>${data.comentario || '-'}</td>
+            </tr>`;
+            
+            sumaClaridad += data.p1;
+            count++;
+        });
+
+        document.getElementById('tablaRespuestas').innerHTML = tablaHtml;
+
+        if (count > 0) {
+            actualizarGrafico(sumaClaridad / count);
+        }
+    });
+
+    function actualizarGrafico(promedioClaridad) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if (chartInstance) { chartInstance.destroy(); }
+        chartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Claridad Conceptual'],
+                datasets: [{
+                    label: 'Promedio del Encuentro',
+                    data: [promedioClaridad],
+                    fill: true,
+                    backgroundColor: 'rgba(214, 158, 46, 0.2)',
+                    borderColor: '#d69e2e',
+                    pointBackgroundColor: '#d69e2e'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    r: { min: 0, max: 5, ticks: { stepSize: 1, color: '#718096' }, grid: { color: '#30363d' } }
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>
