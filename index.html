@@ -10,7 +10,6 @@
     <style>
         body { background: #0a0e14; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
         
-        /* Imagen de encabezado con nombre actualizado */
         .header-img { width: 100%; max-width: 900px; height: auto; border-radius: 8px; margin-bottom: 30px; border: 1px solid #30363d; box-shadow: 0 4px 15px rgba(0,0,0,0.7); }
 
         .dashboard-container { width: 100%; max-width: 900px; background: #161b22; padding: 30px; border-radius: 8px; border: 1px solid #30363d; box-sizing: border-box; }
@@ -24,11 +23,13 @@
         th { background: #0d1117; color: #d69e2e; font-weight: bold; }
         tr:nth-child(even) { background: #0d1117; }
         tr:hover { background: #1a202c; }
+        
+        .btn-borrar { background: #991b1b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8em; }
+        .btn-borrar:hover { background: #7f1d1d; }
     </style>
 </head>
 <body>
 
-    <!-- Encabezado con la imagen actualizada -->
     <img src="analisis_enc.png" alt="Panel de Análisis de Resonancia" class="header-img">
 
     <div class="dashboard-container">
@@ -42,9 +43,10 @@
         <table>
             <thead>
                 <tr>
-                    <th>Alumno (APELLIDO Nombre)</th>
-                    <th>Claridad (1-5)</th>
-                    <th>Comentario Clínico</th>
+                    <th>Alumno</th>
+                    <th>Claridad</th>
+                    <th>Comentario</th>
+                    <th>Acción</th>
                 </tr>
             </thead>
             <tbody id="tablaRespuestas">
@@ -54,7 +56,6 @@
     </div>
 
 <script>
-    // --- INICIALIZACIÓN FIREBASE ---
     const firebaseConfig = {
         apiKey: "AIzaSyD47_2UtWLFI_VRVvvXVAqn4zZzZ4d1ggo",
         authDomain: "av-clinica-convergencia.firebaseapp.com",
@@ -68,6 +69,15 @@
 
     let chartInstance = null;
 
+    // Función para eliminar registro
+    window.eliminarRegistro = (id) => {
+        if (confirm("¿Estás seguro de eliminar esta respuesta?")) {
+            db.collection("respuestas").doc(id).delete()
+                .then(() => console.log("Documento eliminado"))
+                .catch((error) => console.error("Error al eliminar: ", error));
+        }
+    };
+
     db.collection("respuestas").orderBy("timestamp", "desc").onSnapshot(snapshot => {
         let tablaHtml = "";
         let sumaClaridad = 0;
@@ -75,10 +85,12 @@
 
         snapshot.forEach(doc => {
             const data = doc.data();
+            const id = doc.id;
             tablaHtml += `<tr>
                 <td>${data.alumno}</td>
                 <td>${data.p1}</td>
                 <td>${data.comentario || '-'}</td>
+                <td><button class="btn-borrar" onclick="eliminarRegistro('${id}')">Borrar</button></td>
             </tr>`;
             
             sumaClaridad += data.p1;
